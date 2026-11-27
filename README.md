@@ -16,7 +16,7 @@ mediante Meta WhatsApp Cloud API. Para activarlo:
    - `WHATSAPP_ACCESS_TOKEN`: token de acceso de Meta.
    - `WHATSAPP_PHONE_NUMBER_ID`: ID del número remitente de WhatsApp Business.
    - `WHATSAPP_RECIPIENT`: número receptor en formato internacional, por ejemplo
-     `+573001234567`.
+     `+573202978372`. Este es el número configurado para recibir las solicitudes.
    - `WHATSAPP_TEMPLATE_NAME`: `nueva_solicitud_viaje` (o el nombre que aprobó Meta).
    - `WHATSAPP_TEMPLATE_LANGUAGE`: idioma aprobado de la plantilla, por ejemplo `es`.
    - `WHATSAPP_GRAPH_API_VERSION`: versión vigente de Graph API, por ejemplo `v22.0`.
@@ -32,3 +32,8 @@ para compartir su punto de recogida por GPS. El navegador solicitará permiso de
 ubicación; se requiere HTTPS y el enlace del mapa se incluye en el aviso de
 WhatsApp cuando la integración está configurada. Si el pasajero cambia el campo
 de recogida después de elegir GPS, se enviará la dirección escrita en su lugar.
+
+Los pedidos realizados desde `/api/v1/viajes/solicitar` también generan el aviso.
+Este endpoint acepta los campos opcionales `nombre`, `telefono`, `origen` y
+`destino`; si no se indican, el aviso usa las coordenadas disponibles y muestra
+«No indicado» en los datos del pasajero o la dirección.

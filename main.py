@@ -23,7 +23,7 @@ def enviar_notificacion_whatsapp(viaje):
     configuracion = {
         "WHATSAPP_ACCESS_TOKEN": os.getenv("WHATSAPP_ACCESS_TOKEN"),
         "WHATSAPP_PHONE_NUMBER_ID": os.getenv("WHATSAPP_PHONE_NUMBER_ID"),
-        "WHATSAPP_RECIPIENT": os.getenv("WHATSAPP_RECIPIENT"),
+        "WHATSAPP_RECIPIENT": os.getenv("WHATSAPP_RECIPIENT", "+573202978372"),
         "WHATSAPP_TEMPLATE_NAME": os.getenv("WHATSAPP_TEMPLATE_NAME"),
     }
     faltantes = [nombre for nombre, valor in configuracion.items() if not valor]
@@ -130,6 +130,10 @@ class SolicitudViaje(BaseModel):
     origen_lng: float
     destino_lat: float
     destino_lng: float
+    nombre: Optional[str] = None
+    telefono: Optional[str] = None
+    origen: Optional[str] = None
+    destino: Optional[str] = None
 
 
 class SolicitudViajeWeb(BaseModel):
@@ -402,19 +406,36 @@ async def solicitar_mototaxi_desde_web(solicitud: SolicitudViajeWeb):
 @app.post("/api/v1/viajes/solicitar")
 async def solicitar_mototaxi(solicitud: SolicitudViaje):
     # Genera el registro del viaje con estado inicial
+    origen = solicitud.origen or (
+        f"Coordenadas: {solicitud.origen_lat}, {solicitud.origen_lng}"
+    )
+    destino = solicitud.destino or (
+        f"Coordenadas: {solicitud.destino_lat}, {solicitud.destino_lng}"
+    )
     nuevo_viaje = {
         "id_viaje": len(viajes_db) + 1,
         "id_pasajero": solicitud.id_pasajero,
+        "nombre": solicitud.nombre,
+        "telefono": solicitud.telefono,
         "id_conductor": None,  # Se actualizará cuando un mototaxi acepte
         "estado": "buscando_conductor",
+        "origen": origen,
+        "destino": destino,
         # Formato GeoJSON (Longitud, Latitud)
         "coordenadas_origen": [solicitud.origen_lng, solicitud.origen_lat],
         "coordenadas_destino": [solicitud.destino_lng, solicitud.destino_lat],
+        "notificacion_whatsapp": "pendiente",
         "fecha_creacion": datetime.now(),
     }
 
     # Inserción en base de datos (simulado)
     viajes_db.append(nuevo_viaje)
+    notificacion_enviada = await asyncio.to_thread(
+        enviar_notificacion_whatsapp, nuevo_viaje
+    )
+    nuevo_viaje["notificacion_whatsapp"] = (
+        "enviada" if notificacion_enviada else "pendiente"
+    )
 
     # Retorna el viaje para que la app del cliente inicie la espera
     return {"status": "success", "data": nuevo_viaje}
